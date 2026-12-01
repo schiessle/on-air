@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Björn Schießle
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+*~
+
+# Real configuration (server URLs, user names) - only config.example.toml is tracked
+config.toml
+
+# Python bytecode cache
+__pycache__/

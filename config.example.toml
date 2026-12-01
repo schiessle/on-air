@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Björn Schießle
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Copy to ~/.config/on-air/config.toml
+
+# Seconds the mic must be in use before DND is switched on / released before it is switched off
+activate_delay = 1.0
+deactivate_delay = 5.0
+
+# Also toggle GNOME's "Do Not Disturb" (notification banners)
+gnome = true
+
+status_message = "In a call"
+status_icon = "📞"
+
+# Apps whose recording should NOT count as a call
+ignore_apps = ["pavucontrol", "gnome-control-center", "easyeffects", "gnome-settings-daemon"]
+
+# While the screen is shared, make the mouse cursor bigger and recolor it so
+# viewers can follow it more easily. Size and color are restored afterwards.
+[screen_share]
+enabled = true
+cursor_size = 48            # 0 = leave the size unchanged
+cursor_color = "#0082C9"    # "" = leave the color unchanged
+
+# Nextcloud accounts whose user status should be set to DND.
+# Store an app password for each with: on-air.py --set-password
+[[accounts]]
+url = "https://cloud.example.com"
+user = "username"
+
+[[accounts]]
+url = "https://cloud.example2.com"
+user = "username2"

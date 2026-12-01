@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Björn Schießle
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[Unit]
+Description=on-air: Do Not Disturb during calls, highlighted cursor while screen sharing
+PartOf=graphical-session.target
+After=graphical-session.target pipewire-pulse.service
+
+[Service]
+ExecStart=%h/.local/bin/on-air.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
