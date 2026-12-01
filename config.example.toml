@@ -11,6 +11,9 @@ deactivate_delay = 5.0
 # Also toggle GNOME's "Do Not Disturb" (notification banners)
 gnome = true
 
+# Keep the screen from dimming, locking or suspending while you are in a call
+prevent_lock = true
+
 status_message = "In a call"
 status_icon = "📞"
 

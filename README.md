@@ -16,12 +16,15 @@ a browser, …).
 
 While the microphone is in use it:
 
-- turns on GNOME's **Do Not Disturb** (the same switch as in the quick settings menu), and
+- turns on GNOME's **Do Not Disturb** (the same switch as in the quick settings menu),
+- keeps the **screen from locking** (and from dimming or suspending) even if you don't
+  touch the mouse or keyboard for a while, and
 - sets your **Nextcloud user status** to *Do not disturb* with the message "📞 In a call"
   on every configured Nextcloud account.
 
 When the microphone is released, the previous GNOME setting and Nextcloud status
-(including a custom status message and its "clear at" time) are restored.
+(including a custom status message and its "clear at" time) are restored, and the
+screen locks again after your normal idle time.
 
 While you **share your screen** it also makes the mouse cursor bigger (48 px) and
 colors it blue (#0082C9), so the people watching can follow it more easily. When
@@ -45,6 +48,12 @@ screen sharing stops, the previous cursor size and theme are restored.
 - Nextcloud is updated through the
   [user status OCS API](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/OCS/ocs-status-api.html)
   using an app password stored in GNOME Keyring.
+- The screen lock is prevented with an "idle" inhibitor from the GNOME session
+  manager, the same mechanism video players use. GNOME ties it to the service's
+  D-Bus connection, so it is released as soon as the call ends, and also if the
+  service stops or crashes. While a call is running it shows up in
+  `gnome-session-inhibit --list` as `on-air: In a call (idle)`. You can still lock
+  the screen manually at any time.
 - When the service is stopped, any DND state it set is restored.
 
 ### Screen sharing
@@ -70,12 +79,12 @@ screen sharing stops, the previous cursor size and theme are restored.
 ## Requirements
 
 - GNOME with PipeWire (`pipewire-pulse`) – the default on Fedora Workstation
-- `python3` (3.11 or newer), `pactl`, `pw-dump`, `pw-mon`, `gsettings` and `secret-tool`
+- `python3` (3.11 or newer) with `python3-gobject`, `pactl`, `pw-dump`, `pw-mon`, `gsettings` and `secret-tool`
 
 On Fedora all of these are normally installed already. If one is missing:
 
 ```bash
-sudo dnf install python3 pulseaudio-utils pipewire-utils glib2 libsecret
+sudo dnf install python3 python3-gobject pulseaudio-utils pipewire-utils glib2 libsecret
 ```
 
 ## Installation
@@ -148,6 +157,7 @@ All options:
 | `activate_delay`   | `1.0`               | Seconds the mic must be in use before DND is switched on       |
 | `deactivate_delay` | `5.0`               | Seconds the mic must be released before the state is restored  |
 | `gnome`            | `true`              | Also toggle GNOME's Do Not Disturb                             |
+| `prevent_lock`     | `true`              | Keep the screen from dimming, locking or suspending during a call |
 | `status_message`   | `"In a call"`       | Nextcloud status message during a call                         |
 | `status_icon`      | `"📞"`              | Nextcloud status icon during a call                            |
 | `ignore_apps`      | level meters etc.   | App names or binaries whose recording should not count as a call |

@@ -40,10 +40,12 @@ for cmd in python3 pactl pw-dump pw-mon gsettings secret-tool systemctl; do
 done
 if (( ${#missing[@]} )); then
     die "missing commands: ${missing[*]}
-       On Fedora: sudo dnf install python3 pulseaudio-utils pipewire-utils glib2 libsecret"
+       On Fedora: sudo dnf install python3 python3-gobject pulseaudio-utils pipewire-utils glib2 libsecret"
 fi
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' \
     || die "Python 3.11 or newer is required"
+python3 -c 'import gi' 2>/dev/null \
+    || die "python3-gobject is missing. On Fedora: sudo dnf install python3-gobject"
 
 # --- migration from the old name "mic-dnd" -------------------------------------
 OLD_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/mic-dnd"

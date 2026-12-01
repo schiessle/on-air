@@ -43,6 +43,7 @@ DEFAULTS = {
     "activate_delay": 1.0,     # seconds the mic must be active before switching to DND
     "deactivate_delay": 5.0,   # grace period after the mic is released before restoring
     "gnome": True,
+    "prevent_lock": True,      # keep the screen from dimming/locking during a call
     "status_message": "In a call",
     "status_icon": "📞",
     # Applications (application.name or application.process.binary, case-insensitive)
@@ -241,6 +242,46 @@ class Cursor:
 
 # ------------------------------------------------------------------------- gnome
 
+class IdleInhibitor:
+    """Keeps GNOME from going idle (screen dimming, lock, automatic suspend) during a call.
+
+    Takes an "idle" inhibitor from the GNOME session manager - the same mechanism
+    video players use. GNOME ties it to this process's D-Bus connection, so it is
+    released automatically if on-air exits or is killed.
+    """
+    INHIBIT_IDLE = 8
+
+    def __init__(self):
+        self.cookie = None
+        self.bus = None
+
+    def _call(self, method, args, reply):
+        try:
+            from gi.repository import Gio, GLib   # python3-gobject, only needed for this feature
+        except ImportError as e:
+            raise RuntimeError(f"python3-gobject is required to prevent the screen lock ({e})")
+        try:
+            if self.bus is None:
+                self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+            return self.bus.call_sync("org.gnome.SessionManager", "/org/gnome/SessionManager",
+                                      "org.gnome.SessionManager", method, GLib.Variant(*args),
+                                      GLib.VariantType(reply) if reply else None,
+                                      Gio.DBusCallFlags.NONE, -1, None)
+        except GLib.Error as e:
+            raise RuntimeError(f"GNOME session manager: {e.message}")
+
+    def activate(self):
+        if self.cookie is None:
+            self.cookie = self._call("Inhibit", ("(susu)", (APP, 0, "In a call", self.INHIBIT_IDLE)), "(u)")[0]
+            log.info("screen lock: prevented while in the call")
+
+    def restore(self):
+        if self.cookie is not None:
+            cookie, self.cookie = self.cookie, None
+            self._call("Uninhibit", ("(u)", (cookie,)), None)
+            log.info("screen lock: allowed again")
+
+
 class Gnome:
     KEY = ("org.gnome.desktop.notifications", "show-banners")
 
@@ -408,14 +449,16 @@ class Trigger:
 
 
 def describe(target):
-    return {Gnome: lambda t: "GNOME do not disturb", Cursor: lambda t: "cursor"}.get(
+    return {Gnome: lambda t: "GNOME do not disturb", Cursor: lambda t: "cursor",
+            IdleInhibitor: lambda t: "prevent screen lock"}.get(
         type(target), lambda t: t.url)(target)
 
 
 class Daemon:
     def __init__(self, cfg):
         ignore = {a.lower() for a in cfg["ignore_apps"]}
-        mic_targets = ([Gnome()] if cfg["gnome"] else []) + [
+        mic_targets = ([Gnome()] if cfg["gnome"] else []) + \
+                      ([IdleInhibitor()] if cfg["prevent_lock"] else []) + [
             Nextcloud(a["url"], a["user"], cfg["status_message"], cfg["status_icon"]) for a in cfg["accounts"]
         ]
         self.triggers = []
